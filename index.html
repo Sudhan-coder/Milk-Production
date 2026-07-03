@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#2E7D4F" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0F3D24" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+<title>DairyLedger — Milk Collection Manager</title>
+
+<!-- PWA: manifest + icons -->
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
+
+<!-- iOS Add-to-Home-Screen support (Safari ignores manifest.json for these) -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="DairyLedger">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
+
+<!-- Windows tiles -->
+<meta name="msapplication-TileColor" content="#2E7D4F">
+<meta name="msapplication-TileImage" content="icons/icon-144.png">
+
+<meta name="description" content="Offline-first milk collection and billing manager for dairy vendors.">
+<meta name="mobile-web-app-capable" content="yes">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ============ APP SHELL ============ -->
+<div class="app-shell">
+
+  <!-- ===== TOP BAR ===== -->
+  <header class="topbar" id="topbar">
+    <button class="icon-btn back-btn" id="backBtn" aria-label="Back" hidden>
+      <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <div class="topbar-brand" id="topbarBrand">
+      <span class="drop-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 32"><path d="M12 0C12 0 2 14 2 21a10 10 0 0020 0C22 14 12 0 12 0z" fill="currentColor"/></svg>
+      </span>
+      <div class="brand-text">
+        <strong>DairyLedger</strong>
+        <small id="topbarSubtitle">Milk Collection Manager</small>
+      </div>
+    </div>
+    <h1 class="topbar-title" id="topbarTitle" hidden>Page</h1>
+    <button class="icon-btn" id="topbarAction" hidden aria-label="Action">
+      <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+    </button>
+  </header>
+
+  <!-- ===== MAIN SCROLL AREA ===== -->
+  <main class="screen-area" id="screenArea">
+
+    <!-- ---------- DASHBOARD ---------- -->
+    <section class="screen" id="screen-dashboard" data-screen="dashboard">
+      <div class="hero-band">
+        <p class="hero-eyebrow">Today's snapshot</p>
+        <h2 class="hero-date" id="heroDate">—</h2>
+      </div>
+
+      <div class="summary-grid" id="summaryGrid">
+        <!-- summary cards injected by JS -->
+      </div>
+
+      <div class="section-row">
+        <h3 class="section-heading">Recent customers</h3>
+        <button class="link-btn" data-nav="customers">View all</button>
+      </div>
+      <div class="customer-list compact" id="dashboardRecentList"></div>
+
+      <div class="empty-state" id="dashboardEmpty" hidden>
+        <div class="empty-illustration">🥛</div>
+        <h3>No customers yet</h3>
+        <p>Add your first customer to start tracking milk collection and payments.</p>
+        <button class="btn btn-primary" data-nav="customers" data-action="add-customer">Add customer</button>
+      </div>
+    </section>
+
+    <!-- ---------- CUSTOMERS LIST ---------- -->
+    <section class="screen" id="screen-customers" data-screen="customers">
+      <div class="search-bar">
+        <svg viewBox="0 0 24 24" class="search-icon"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input type="text" id="customerSearch" placeholder="Search by name or mobile number">
+      </div>
+      <div class="customer-list" id="customerList"></div>
+      <div class="empty-state" id="customersEmpty" hidden>
+        <div class="empty-illustration">📋</div>
+        <h3>No customers found</h3>
+        <p>Try a different search, or add a new customer using the + button below.</p>
+      </div>
+    </section>
+
+    <!-- ---------- ADD / EDIT CUSTOMER FORM ---------- -->
+    <section class="screen" id="screen-customer-form" data-screen="customer-form">
+      <form class="form-card" id="customerForm">
+        <input type="hidden" id="customerId">
+        <div class="field">
+          <label for="custName">Customer name</label>
+          <input type="text" id="custName" placeholder="e.g. Ramesh Kumar" required>
+        </div>
+        <div class="field">
+          <label for="custMobile">Mobile number</label>
+          <input type="tel" id="custMobile" placeholder="10-digit mobile number" pattern="[0-9]{10}" maxlength="10" required>
+        </div>
+        <div class="field">
+          <label for="custAddress">Address</label>
+          <textarea id="custAddress" rows="2" placeholder="House / street / village"></textarea>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="custLitres">Fixed milk litres / day</label>
+            <input type="number" id="custLitres" step="0.01" min="0" placeholder="e.g. 2" required>
+          </div>
+          <div class="field">
+            <label for="custRate">Milk rate (₹ / litre)</label>
+            <input type="number" id="custRate" step="0.01" min="0" placeholder="e.g. 55" required>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-ghost" id="cancelCustomerForm">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="saveCustomerBtn">Save customer</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- ---------- CUSTOMER DETAIL ---------- -->
+    <section class="screen" id="screen-customer-detail" data-screen="customer-detail">
+      <div class="detail-profile" id="detailProfile"></div>
+
+      <div class="tab-strip" id="detailTabs">
+        <button class="tab-btn active" data-tab="entries">Daily Entries</button>
+        <button class="tab-btn" data-tab="payments">Payments</button>
+      </div>
+
+      <!-- Entries tab -->
+      <div class="tab-panel active" id="tab-entries">
+        <div class="month-select-row">
+          <select id="entryMonth"></select>
+          <select id="entryYear"></select>
+        </div>
+
+        <div class="bulk-update-row">
+          <input type="number" id="bulkUpdateLitres" step="0.01" min="0" placeholder="New litres for whole month">
+          <button class="btn btn-outline" id="updateEntireMonthBtn">Update Entire Month</button>
+        </div>
+
+        <div class="table-wrap">
+          <table class="entry-table" id="entryTable">
+            <thead>
+              <tr>
+                <th class="col-date">Date</th>
+                <th class="col-num">Litres</th>
+                <th class="col-num">Rate ₹</th>
+                <th class="col-num">Amount ₹</th>
+              </tr>
+            </thead>
+            <tbody id="entryTableBody"></tbody>
+          </table>
+        </div>
+
+        <div class="month-summary" id="monthSummary"></div>
+
+        <div class="bill-action-row">
+          <button class="btn btn-ghost" id="detailPrintBillBtn">🖨️ Print Bill</button>
+          <button class="btn btn-primary" id="detailDownloadPdfBtn">⬇️ Download PDF</button>
+        </div>
+      </div>
+
+      <!-- Payments tab -->
+      <div class="tab-panel" id="tab-payments">
+        <form class="form-card inline-card" id="paymentForm">
+          <div class="field-row">
+            <div class="field">
+              <label for="paymentDate">Payment date</label>
+              <input type="date" id="paymentDate" required>
+            </div>
+            <div class="field">
+              <label for="paymentAmount">Paid amount (₹)</label>
+              <input type="number" id="paymentAmount" min="0" step="0.01" placeholder="0" required>
+            </div>
+          </div>
+          <div class="field">
+            <label for="paymentNotes">Notes (optional)</label>
+            <input type="text" id="paymentNotes" placeholder="e.g. Cash, UPI, partial payment">
+          </div>
+          <button type="submit" class="btn btn-primary full-width">Record payment</button>
+        </form>
+
+        <div class="section-row">
+          <h3 class="section-heading">Payment history</h3>
+        </div>
+        <div class="payment-history" id="paymentHistory"></div>
+      </div>
+    </section>
+
+    <!-- ---------- PAYMENTS (global) ---------- -->
+    <section class="screen" id="screen-payments" data-screen="payments">
+      <div class="search-bar">
+        <svg viewBox="0 0 24 24" class="search-icon"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input type="text" id="paymentsCustomerSearch" placeholder="Search customer to view balance">
+      </div>
+      <div class="balance-list" id="balanceList"></div>
+    </section>
+
+    <!-- ---------- REPORTS ---------- -->
+    <section class="screen" id="screen-reports" data-screen="reports">
+      <div class="report-tiles">
+        <button class="report-tile" data-report="monthly">
+          <span class="tile-icon">📅</span>
+          <span class="tile-text"><strong>Monthly Report</strong><small>Collection totals for any month</small></span>
+        </button>
+        <button class="report-tile" data-report="customer">
+          <span class="tile-icon">🧾</span>
+          <span class="tile-text"><strong>Customer Report</strong><small>Full ledger for one customer</small></span>
+        </button>
+        <button class="report-tile" data-report="balance">
+          <span class="tile-icon">⚖️</span>
+          <span class="tile-text"><strong>Balance Report</strong><small>Who owes how much, at a glance</small></span>
+        </button>
+      </div>
+
+      <div class="report-output" id="reportOutput"></div>
+    </section>
+
+    <!-- ---------- SETTINGS ---------- -->
+    <section class="screen" id="screen-settings" data-screen="settings">
+
+      <div class="settings-card" id="installCard" hidden>
+        <h3 class="section-heading">Get the app</h3>
+        <button class="settings-row" id="installAppBtn">
+          <span class="settings-row-icon">📲</span>
+          <span class="settings-row-text"><strong>Install DairyLedger</strong><small>Add to your home screen, works offline</small></span>
+        </button>
+      </div>
+
+      <div class="settings-card">
+        <h3 class="section-heading">Appearance</h3>
+        <div class="theme-switch-row">
+          <button class="theme-opt" data-theme="light">
+            <span class="theme-opt-swatch theme-swatch-light"></span>
+            <span>Light</span>
+          </button>
+          <button class="theme-opt" data-theme="dark">
+            <span class="theme-opt-swatch theme-swatch-dark"></span>
+            <span>Dark</span>
+          </button>
+          <button class="theme-opt" data-theme="system">
+            <span class="theme-opt-swatch theme-swatch-system"></span>
+            <span>System</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="settings-card">
+        <h3 class="section-heading">Data management</h3>
+        <button class="settings-row" id="backupBtn">
+          <span class="settings-row-icon">⬇️</span>
+          <span class="settings-row-text"><strong>Backup data</strong><small>Save all data as a JSON file</small></span>
+        </button>
+        <label class="settings-row" for="restoreInput">
+          <span class="settings-row-icon">⬆️</span>
+          <span class="settings-row-text"><strong>Restore data</strong><small>Load data from a backup JSON file</small></span>
+        </label>
+        <input type="file" id="restoreInput" accept="application/json" hidden>
+        <button class="settings-row danger" id="clearDataBtn">
+          <span class="settings-row-icon">🗑️</span>
+          <span class="settings-row-text"><strong>Clear all data</strong><small>Permanently remove every record</small></span>
+        </button>
+      </div>
+
+      <div class="settings-card">
+        <h3 class="section-heading">About</h3>
+        <p class="about-text">DairyLedger is a fully offline milk collection manager. All customer, entry, and payment data is stored locally on this device using your browser's storage — nothing is sent to a server.</p>
+        <p class="about-version">Version 1.1.0</p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===== FAB ===== -->
+  <button class="fab" id="fabAdd" aria-label="Add customer" hidden>
+    <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+  </button>
+
+  <!-- ===== BOTTOM NAV ===== -->
+  <nav class="bottom-nav" id="bottomNav">
+    <button class="nav-btn active" data-nav="dashboard">
+      <span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M5 10v10h14V10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <span class="nav-label">Dashboard</span>
+    </button>
+    <button class="nav-btn" data-nav="customers">
+      <span class="nav-icon"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M16 8.5a2.8 2.8 0 110 5.6M21 20c0-2.8-2-5-4.5-5.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+      <span class="nav-label">Customers</span>
+    </button>
+    <button class="nav-btn" data-nav="payments">
+      <span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 10h18M7 15h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+      <span class="nav-label">Payments</span>
+    </button>
+    <button class="nav-btn" data-nav="reports">
+      <span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M5 19V5M5 19h14M9 16v-5M13 16V9M17 16v-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <span class="nav-label">Reports</span>
+    </button>
+    <button class="nav-btn" data-nav="settings">
+      <span class="nav-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M19.4 13.5a7.6 7.6 0 000-3l1.9-1.5-2-3.4-2.2.7a7.6 7.6 0 00-2.6-1.5L14 2.5h-4l-.5 2.3a7.6 7.6 0 00-2.6 1.5l-2.2-.7-2 3.4L4.6 10.5a7.6 7.6 0 000 3L2.7 15l2 3.4 2.2-.7c.76.66 1.64 1.17 2.6 1.5l.5 2.3h4l.5-2.3a7.6 7.6 0 002.6-1.5l2.2.7 2-3.4-1.9-1.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></span>
+      <span class="nav-label">Settings</span>
+    </button>
+  </nav>
+</div>
+
+<!-- ===== TOAST ===== -->
+<div class="toast" id="toast"></div>
+
+<!-- ===== CONFIRM MODAL ===== -->
+<div class="modal-overlay" id="confirmOverlay" hidden>
+  <div class="modal-card">
+    <h3 id="confirmTitle">Are you sure?</h3>
+    <p id="confirmMessage">This action cannot be undone.</p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="confirmCancel">Cancel</button>
+      <button class="btn btn-danger" id="confirmOk">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== LITRES CHANGE STRATEGY MODAL (Option 3) ===== -->
+<div class="modal-overlay" id="litresStrategyOverlay" hidden>
+  <div class="modal-card litres-strategy-card">
+    <h3>Apply changes from which date?</h3>
+    <p id="litresStrategySubtitle">Fixed milk litres is changing. Choose when this should take effect.</p>
+    <div class="strategy-options" id="strategyOptions">
+      <label class="strategy-opt">
+        <input type="radio" name="litresStrategy" value="today" checked>
+        <span class="strategy-opt-text"><strong>Apply From Today</strong><small>Updates today onward in the current month</small></span>
+      </label>
+      <label class="strategy-opt">
+        <input type="radio" name="litresStrategy" value="selected">
+        <span class="strategy-opt-text"><strong>Apply From Selected Date</strong><small>Choose a specific start date</small></span>
+      </label>
+      <label class="strategy-opt">
+        <input type="radio" name="litresStrategy" value="nextmonth">
+        <span class="strategy-opt-text"><strong>Apply Next Month</strong><small>This month stays unchanged</small></span>
+      </label>
+      <label class="strategy-opt">
+        <input type="radio" name="litresStrategy" value="allfuture">
+        <span class="strategy-opt-text"><strong>Apply All Future Months</strong><small>This month stays unchanged; every future month updates</small></span>
+      </label>
+    </div>
+    <div class="field strategy-date-field" id="strategyDateField" hidden>
+      <label for="strategyDateInput">Start date</label>
+      <input type="date" id="strategyDateInput">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="strategyCancel">Cancel</button>
+      <button class="btn btn-primary" id="strategyOk">Apply</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== PRINT AREA (hidden, used only when printing) ===== -->
+<div id="printArea" class="print-area"></div>
+
+<script>
+  // Register service worker for offline support (PWA requirement).
+  // Runs only over http(s) — service workers are unsupported on file:// origins,
+  // so the app still works fully via localStorage even without this.
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("sw.js").catch(() => {
+        /* offline install will simply be unavailable; core app still works */
+      });
+    });
+  }
+</script>
+<script src="app.js"></script>
+</body>
+</html>
